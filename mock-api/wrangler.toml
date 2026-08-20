@@ -1,0 +1,9 @@
+name = "lakisane-mock-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Serve real API responses for lakisane.com/api/* so API Shield Discovery
+# catalogs them as genuine API endpoints.
+routes = [
+  { pattern = "lakisane.com/api/*", zone_name = "lakisane.com" }
+]
