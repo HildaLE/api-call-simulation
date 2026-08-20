@@ -1,0 +1,7 @@
+name = "api-call-simulation"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Runs the Worker every minute. Each run fires 10 API calls, 2 seconds apart.
+[triggers]
+crons = ["* * * * *"]
