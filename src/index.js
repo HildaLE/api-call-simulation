@@ -32,7 +32,7 @@ const NUM_CALLS = 10;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function makeApiCall(endpoint, index) {
+async function makeApiCall(endpoint, index, sessionId) {
   const url = `${BASE_URL}${endpoint.path}`;
   const init = {
     method: endpoint.method,
@@ -41,6 +41,7 @@ async function makeApiCall(endpoint, index) {
       Accept: "application/json",
       "User-Agent": "api-call-simulation-worker/1.0",
       "X-Simulation": "cloudflare-api-shield-demo",
+      "demo-api": sessionId,
     },
   };
 
@@ -66,12 +67,16 @@ async function makeApiCall(endpoint, index) {
 }
 
 async function runSimulation() {
-  console.log(`Starting API simulation: ${NUM_CALLS} calls every ${DELAY_MS / 1000}s against ${BASE_URL}`);
+  // One session identifier per run, sent as the "demo-api" header on every call
+  const sessionId = crypto.randomUUID();
+  console.log(
+    `Starting API simulation [session ${sessionId}]: ${NUM_CALLS} calls every ${DELAY_MS / 1000}s against ${BASE_URL}`
+  );
   const results = [];
 
   for (let i = 0; i < NUM_CALLS; i++) {
     const endpoint = ENDPOINTS[i % ENDPOINTS.length];
-    const result = await makeApiCall(endpoint, i);
+    const result = await makeApiCall(endpoint, i, sessionId);
     results.push(result);
 
     // Wait 2s before the next call (skip the wait after the final call)
@@ -80,8 +85,8 @@ async function runSimulation() {
     }
   }
 
-  console.log("Simulation complete.");
-  return results;
+  console.log(`Simulation complete [session ${sessionId}].`);
+  return { sessionId, results };
 }
 
 export default {
@@ -92,11 +97,12 @@ export default {
 
   // HTTP entry point for on-demand runs
   async fetch(request, env, ctx) {
-    const results = await runSimulation();
+    const { sessionId, results } = await runSimulation();
     return new Response(
       JSON.stringify(
         {
           message: `Ran ${NUM_CALLS} API calls against ${BASE_URL}, ${DELAY_MS / 1000}s apart`,
+          sessionId,
           results,
         },
         null,
